@@ -55,13 +55,23 @@ std::string create_profile_page(sqlite3* database, const std::string& username){
     std::string posts_html;
     auto posts = hoot::db::load_posts(database, username);
     for (const auto& post : posts) {
-        posts_html += "<div class=\"hoots-post\"><div class=\"Hoot-content\">"
-                       "<div class=\"hoot-avatar\"><img src=\"" + p.avatar_url + "\" alt=\"Avatar\"></div>"
-                       "<div class=\"hoot-display-name\"><p><strong>" + p.display_name + "</strong></p></div>"
-                       "<div class=\"hoot-username\"><p>@" + p.username + "@hoot.sdu.dk</p></div>"
-                      "<div class=\"hoot-text\"><p>" + post.content + "</p></div>"
-                      "</div></div>";
-    }
+        posts_html +=
+            "<div class=\"hoots-post\">"
+            "<div class=\"Hoot-content\">"
+            "<div class=\"hoot-avatar\">"
+            "<img src=\"" + p.avatar_url + "\" alt=\"Avatar\">"
+            "</div>"
+            "<div class=\"post-body\">"
+            "<div class=\"post-header\">"
+            "<strong>" + p.display_name + "</strong>"
+            "<span>@" + p.username + "@hoot.sdu.dk</span>"
+            "</div>"
+            "<div class=\"hoot-text\">"
+            "<p>" + post.content + "</p>"
+            "</div>"
+            "</div>"
+            "</div>"
+            "</div>";};
 
     if (posts_html.empty()) {
         posts_html = "<div class=\"Hoots\"><div class=\"Hoot-content\"><div class=\"hoot-text\"><p>Nothing here yet</p></div></div></div>";
