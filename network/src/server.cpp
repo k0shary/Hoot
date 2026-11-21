@@ -144,6 +144,10 @@ std::string create_profile_page(sqlite3* database, const std::string& username){
 //otherwise, if there is a policy in the database, the engine and Evaluator
 //checks whether the request  matches the policy and sends a message if accepted or not
 //
+//
+
+
+
 void handle_inbox(const httplib::Request& req, httplib::Response& res){
   std::cout << "Recieved incoming activity from activitypub on inbox" << std::endl;
 
@@ -249,7 +253,12 @@ void server::start() {
                 res.set_redirect("/Profile/index.html");
                 });
 
-        svr.Get("/profile/:username", handle_profile);
+        svr.Get("/home", [](const httplib::Request&, httplib::Response& res) {
+                res.set_redirect("/home/index.html");
+                });
+
+        // svr.Get("/profile/:username", handle_profile);
+        svr.Get("/:username", handle_profile);
 
         if (!svr.set_mount_point("/", "./ui")) {
             std::cerr << "Mount point failed: ./ui not found (wrong working directory?)\n";

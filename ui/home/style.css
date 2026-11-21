@@ -1,0 +1,81 @@
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+
+}
+
+body {
+    min-height: 100vh;
+   /* background: #f5f8fa;*/
+    font-family: "Inter", sans-serif;
+    letter-spacing: 0;
+    color: #292f33;
+    min-height: 100vh;
+    /* background-image: url("odense.webp"); */
+    /* background-position: center; */
+    /* background-size: cover; */
+    /* background-repeat: no-repeat; */
+    font-family: "Inter", sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    border-radius: 4px;
+    padding: 50px 20px;
+}
+
+.upper-bar-home
+{
+    position: fixed;
+    top: 0px;
+    left: 0px;
+    width: 100%;
+    margin-bottom: 5px;
+    color: #333;
+    z-index: 1000;
+}
+
+.nav-bar-home
+{
+
+    color: #333;
+    font-size: 14px;
+    height:40px;
+    background-color: #252525;
+    box-shadow: 0 2px 3px rgba(0,0,0,.25);
+}
+.search-bar-home
+{
+    position: fixed;
+    margin-top: 6px;
+    top: 0px;
+    left: 80%;
+}
+.search-bar-home input:focus 
+{
+    outline: none;
+    box-shadow: none;
+}
+.input-thoughts {
+    width: 520px;
+    height: 60px;
+    border: 1px solid #dbdbdb;
+    margin: 40px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color:#F0EFF2;
+
+}
+
+#input-hoot {
+    width: 500px;
+    height: 40px;
+    border-radius: 0;
+    padding: 10px;
+    box-sizing: border-box;
+}
