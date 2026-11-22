@@ -48,12 +48,64 @@ body {
     background-color: #252525;
     box-shadow: 0 2px 3px rgba(0,0,0,.25);
 }
+
+
+.nav-avatar {
+    position: fixed;
+    top: 6px;
+    left: 72%;
+    z-index: 1001;
+}
+
+.nav-avatar img {
+    width: 24px;
+    height: 24px;
+    border-radius: 2px;
+    cursor: pointer;
+}
+.nav-avatar details {
+    position: relative;
+}
+
+.nav-avatar summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.nav-avatar summary::-webkit-details-marker {
+    display: none;
+}
+
+.dropdown-menu {
+    position: absolute;
+    top: 100%;
+    left: -55px;
+    /* right: 40px; */
+    margin-top: 5px;
+    width: 160px;
+    background: white;
+    border: 1px solid #e1e8ed;
+    border-radius: 3px;
+    box-shadow: 0 2px 5px rgba(0,0,0,.2);
+}
+
+.dropdown-menu a {
+    display: block;
+    padding: 10px;
+    color: #292f33;
+    text-decoration: none;
+}
+
+.dropdown-menu a:hover {
+    background: #f5f8fa;
+}
 .search-bar-home
 {
     position: fixed;
+    margin-right: 8px;
     margin-top: 6px;
     top: 0px;
-    left: 80%;
+    left: 60%;
 }
 .search-bar-home input:focus 
 {

@@ -49,7 +49,7 @@ std::string create_profile_page(sqlite3* database, const std::string& username){
 
     hoot::db::ProfileData p;
     if (!hoot::db::load_profile(database, username, p)){
-        p = {username, "Anon", "", "smile.png", "", ""};
+        p = {username, "Anon", "", "smile.png", "#dda0dd", ""};
     }
 
     std::string posts_html;
@@ -89,6 +89,55 @@ std::string create_profile_page(sqlite3* database, const std::string& username){
     }
 
 
+std::string create_home(sqlite3* database, const std::string& username){
+    std::ifstream file("./ui/home/index.html");
+    if (!file.is_open())
+        return "Not found";
+
+    std::stringstream buffer;
+    buffer << file.rdbuf();
+    std::string html = buffer.str();
+
+    hoot::db::ProfileData p;
+    if (!hoot::db::load_profile(database, username, p)){
+        p = {username, "Anon", "", "smile.png", "#dda0dd", ""};
+    }
+
+    std::string posts_html;
+    auto posts = hoot::db::load_posts(database, username);
+    for (const auto& post : posts) {
+        posts_html +=
+            "<div class=\"hoots-post\">"
+            "<div class=\"Hoot-content\">"
+            "<div class=\"hoot-avatar\">"
+            "<img src=\"" + p.avatar_url + "\" alt=\"Avatar\">"
+            "</div>"
+            "<div class=\"post-body\">"
+            "<div class=\"post-header\">"
+            "<strong>" + p.display_name + "</strong>"
+            "<span>@" + p.username + "@hoot.sdu.dk</span>"
+            "</div>"
+            "<div class=\"hoot-text\">"
+            "<p>" + post.content + "</p>"
+            "</div>"
+            "</div>"
+            "</div>"
+            "</div>";};
+
+    if (posts_html.empty()) {
+        posts_html = "<div class=\"Hoots\"><div class=\"Hoot-content\"><div class=\"hoot-text\"><p>Nothing here yet</p></div></div></div>";
+    }
+
+        replace_html(html, "_username_", p.username);
+        replace_html(html, "_display_name_", p.display_name);
+        replace_html(html, "_bio_", p.bio);
+        replace_html(html, "_avatar_url_", p.avatar_url);
+        replace_html(html, "_cover_url_", p.cover_url);
+        replace_html(html, "_background_url_", p.background_url);
+        replace_html(html, "_posts_feed_", posts_html);
+
+        return  html;
+    }
 
 
     // size_t pos;
@@ -229,6 +278,21 @@ void handle_profile(const httplib::Request& req, httplib::Response& res){
     res.set_content(html, "text/html");
 }
 
+void handle_home(const httplib::Request& req, httplib::Response& res){
+
+    if (!g_server_instance) {
+        res.status = 500;
+        res.set_content("server error", "text/plain");
+        return;
+    }
+
+    std::string uname = "koshary";
+
+    std::string html = create_home(g_server_instance->db_, uname);
+
+    res.set_content(html, "text/html");
+}
+
 namespace hoot {
   namespace network {
 
@@ -249,15 +313,16 @@ void server::start() {
                 res.set_redirect("/Sign-in/index.html");
                 });
 
-        svr.Get("/Profile", [](const httplib::Request&, httplib::Response& res) {
-                res.set_redirect("/Profile/index.html");
-                });
-
-        svr.Get("/home", [](const httplib::Request&, httplib::Response& res) {
-                res.set_redirect("/home/index.html");
-                });
-
+        // svr.Get("/Profile", [](const httplib::Request&, httplib::Response& res) {
+        //         res.set_redirect("/Profile/index.html");
+        //         });
+        //
+        // svr.Get("/home", [](const httplib::Request&, httplib::Response& res) {
+        //         res.set_redirect("/home/index.html");
+        //         });
+        //
         // svr.Get("/profile/:username", handle_profile);
+        svr.Get("/feed", handle_home);
         svr.Get("/:username", handle_profile);
 
         if (!svr.set_mount_point("/", "./ui")) {
