@@ -268,3 +268,82 @@ body {
     font-size: 14px;
     color: #0084b4;
 }
+
+
+.home-feed {
+    position: fixed;
+    top: 140px;
+    width: 520px;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid #e1e8ed;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #fff;
+    margin-top: 15px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.top-bar {
+    background: #fff;
+    border-bottom: 1px solid #e1e8ed;
+}
+
+.top-bar p {
+    margin: 0;
+    padding: 10px 8px;
+}
+
+.hoots-post {
+    width: 100%;
+    height: auto;
+    border-bottom: 1px solid #e1e8ed;
+    background: #fff;
+}
+
+.hoots-post:last-child {
+    border-bottom: none;
+}
+
+.Hoot-content {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 8px;
+}
+
+.hoot-avatar {
+    flex: 0 0 48px;
+}
+
+.hoot-avatar img {
+    display: block;
+    width: 48px;
+    height: 48px;
+    border-radius: 5px;
+}
+
+.post-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.post-header {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.hoot-text {
+    margin-top: 4px;
+    font-size: 16px;
+    font-weight: 500;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.hoot-text p {
+    margin: 0;
+}
