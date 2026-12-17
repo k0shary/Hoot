@@ -18,7 +18,7 @@ namespace hoot {
       ///define core schemas/tables
       const char* schema =
         "CREATE TABLE IF NOT EXISTS policies ("
-        "   id TEXT PRIMARY KEY, uri TEXT, type INT, lat REAL, lon REAL, rad REAL, vertices TEXT);"
+        "id TEXT PRIMARY KEY CHECK (id = 'instance_policy'), uri TEXT, type INT, lat REAL, lon REAL, rad REAL, vertices TEXT);"
         "CREATE TABLE IF NOT EXISTS posts ("
         "   id TEXT PRIMARY KEY, content TEXT, policy_id TEXT, username TEXT,"
         "   FOREIGN KEY(policy_id) REFERENCES policies(id));"
@@ -33,8 +33,8 @@ namespace hoot {
 
     ////policies  
     bool save_policy(sqlite3* db, const core::InstancePolicy& p) {
-      const char* sql = "INSERT OR REPLACE INTO policies VALUES (?, ?, ?, ?, ?, ?, ?);";
-      sqlite3_stmt* stmt;
+        const char* sql = "INSERT INTO policies VALUES (?, ?, ?, ?, ?, ?, ?);";
+        sqlite3_stmt* stmt;
 
       //prpevents sql injections
       if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) return false;
@@ -50,7 +50,7 @@ namespace hoot {
 
 
       ///binding c++ structs to sql parameters
-      sqlite3_bind_text(stmt, 1, p.id.c_str(), -1, SQLITE_STATIC);
+      sqlite3_bind_text(stmt, 1, "instance_policy", -1, SQLITE_STATIC);
       sqlite3_bind_text(stmt, 2, p.places_pub_uri.c_str(), -1, SQLITE_STATIC);
       sqlite3_bind_int(stmt, 3, static_cast<int>(p.type));
       sqlite3_bind_double(stmt, 4, p.center.lat);
@@ -110,7 +110,7 @@ namespace hoot {
 
     //posts
     bool save_post(sqlite3* db, const std::string& post_id, const std::string& content, const std::string& policy_id, const std::string& username) {
-      const char* sql = "INSERT OR REPLACE INTO posts VALUES (?, ?, ?, ?);"; 
+      const char* sql = "INSERT INTO posts VALUES (?, ?, ?, ?);"; 
       sqlite3_stmt* stmt;
 
       //prpevents sql injections

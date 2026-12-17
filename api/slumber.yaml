@@ -25,6 +25,7 @@ requests:
       data:
         id: test-post-001
         content: Hello from Tokyo!
+        username: Sakamoto
         location:
           lat: 35.6762 
           lon: 139.6503 

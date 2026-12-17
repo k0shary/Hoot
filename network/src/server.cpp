@@ -1,5 +1,6 @@
 #include "../include/server.hpp"
 #include "../include/httplib.h"
+#include "../../core/include/PostService.hpp"
 #include "../../database/include/db.hpp"
 #include "../../core/include/Evaluator.hpp"
 #include "nlohmann/json.hpp"
@@ -12,6 +13,23 @@
 
 using json = nlohmann::json;
 static hoot::network::server* g_server_instance = nullptr;
+//escape user generated text before inserting it into HTML
+std::string escape_html(const std::string& input) {
+    std::string output;
+
+    for (char c : input) {
+        switch (c) {
+            case '&':  output += "&amp;";  break;
+            case '<':  output += "&lt;";   break;
+            case '>':  output += "&gt;";   break;
+            case '"':  output += "&quot;"; break;
+            case '\'': output += "&#39;";  break;
+            default:   output += c;       break;
+        }
+    }
+
+    return output;
+}
 
 // std::string read_ui(const std::string& path){
 //     std::ifstream f(path);
@@ -59,7 +77,7 @@ std::string create_profile_page(sqlite3* database, const std::string& username){
             "<div class=\"hoots-post\">"
             "<div class=\"Hoot-content\">"
             "<div class=\"hoot-avatar\">"
-            "<img src=\"" + p.avatar_url + "\" alt=\"Avatar\">"
+            "<img src=\"" + escape_html(p.avatar_url) + "\" alt=\"Avatar\">"
             "</div>"
             "<div class=\"post-body\">"
             "<div class=\"post-header\">"
@@ -67,7 +85,7 @@ std::string create_profile_page(sqlite3* database, const std::string& username){
             "<span>@" + p.username + "@hoot.sdu.dk</span>"
             "</div>"
             "<div class=\"hoot-text\">"
-            "<p>" + post.content + "</p>"
+            "<p>" + escape_html(post.content) + "</p>"
             "</div>"
             "</div>"
             "</div>"
@@ -77,12 +95,12 @@ std::string create_profile_page(sqlite3* database, const std::string& username){
         posts_html = "<div class=\"Hoots\"><div class=\"Hoot-content\"><div class=\"hoot-text\"><p>Nothing here yet</p></div></div></div>";
     }
 
-        replace_html(html, "_username_", p.username);
-        replace_html(html, "_display_name_", p.display_name);
-        replace_html(html, "_bio_", p.bio);
-        replace_html(html, "_avatar_url_", p.avatar_url);
-        replace_html(html, "_cover_url_", p.cover_url);
-        replace_html(html, "_background_url_", p.background_url);
+        replace_html(html, "_username_", escape_html(p.username));
+        replace_html(html, "_display_name_", escape_html(p.display_name));
+        replace_html(html, "_bio_", escape_html(p.bio));
+        replace_html(html, "_avatar_url_", escape_html(p.avatar_url));
+        replace_html(html, "_cover_url_", escape_html(p.cover_url));
+        replace_html(html, "_background_url_", escape_html(p.background_url));
         replace_html(html, "_posts_feed_", posts_html);
 
         return  html;
@@ -110,7 +128,7 @@ std::string create_home(sqlite3* database, const std::string& username){
             "<div class=\"hoots-post\">"
             "<div class=\"Hoot-content\">"
             "<div class=\"hoot-avatar\">"
-            "<img src=\"" + p.avatar_url + "\" alt=\"Avatar\">"
+            "<img src=\"" + escape_html(p.avatar_url) + "\" alt=\"Avatar\">"
             "</div>"
             "<div class=\"post-body\">"
             "<div class=\"post-header\">"
@@ -118,7 +136,7 @@ std::string create_home(sqlite3* database, const std::string& username){
             "<span>@" + p.username + "@hoot.sdu.dk</span>"
             "</div>"
             "<div class=\"hoot-text\">"
-            "<p>" + post.content + "</p>"
+            "<p>" + escape_html(post.content) + "</p>"
             "</div>"
             "</div>"
             "</div>"
@@ -128,12 +146,12 @@ std::string create_home(sqlite3* database, const std::string& username){
         posts_html = "<div class=\"Hoots\"><div class=\"Hoot-content\"><div class=\"hoot-text\"><p>Nothing here yet</p></div></div></div>";
     }
 
-        replace_html(html, "_username_", p.username);
-        replace_html(html, "_display_name_", p.display_name);
-        replace_html(html, "_bio_", p.bio);
-        replace_html(html, "_avatar_url_", p.avatar_url);
-        replace_html(html, "_cover_url_", p.cover_url);
-        replace_html(html, "_background_url_", p.background_url);
+        replace_html(html, "_username_", escape_html(p.username));
+        replace_html(html, "_display_name_", escape_html(p.display_name));
+        replace_html(html, "_bio_", escape_html(p.bio));
+        replace_html(html, "_avatar_url_", escape_html(p.avatar_url));
+        replace_html(html, "_cover_url_", escape_html(p.cover_url));
+        replace_html(html, "_background_url_", escape_html(p.background_url));
         replace_html(html, "_posts_feed_", posts_html);
 
         return  html;
@@ -197,71 +215,102 @@ std::string create_home(sqlite3* database, const std::string& username){
 
 
 
-void handle_inbox(const httplib::Request& req, httplib::Response& res){
-  std::cout << "Recieved incoming activity from activitypub on inbox" << std::endl;
+void handle_inbox(const httplib::Request& req, httplib::Response& res) {
+    std::cout << "Received incoming activity from ActivityPub\n";
 
-  json j = json::parse(req.body, nullptr, false);
+    json j = json::parse(req.body, nullptr, false);
 
-  if (j.is_discarded() || !j.contains("location") || !j.contains("id") || !j.contains("content") || !j.contains("username")) {
-      res.status = 400;
-      res.set_content("{\"status\": \"error\", \"reason\": \"invalid json or missing fields\"}", "application/json");
-      return;
+    if (j.is_discarded() ||
+        !j.contains("location") ||
+        !j.contains("id") ||
+        !j.contains("content") ||
+        !j.contains("username")) {
 
-  }
-
-  std::string post_id = j["id"].get<std::string>();
-  std::string content= j["content"].get<std::string>();
-  std::string username= j["username"].get<std::string>();
-
-
-  hoot::core::Location incoming_loc {j["location"]["lat"].get<double>(),
-                                    j["location"]["lon"].get<double>()};
-
-  if (!g_server_instance || g_server_instance->policies_.empty()) {
-    res.status = 200;
-    res.set_content("{\"status\": \"accepted\", \"reason\": \"no policies enforced\"}\n", "application/json");
-    return;
-  }
-
-  bool globally_allowed = true;
-  std::string rejection_reason = "";
-  std::string matching_policy_id= "";
-
-  for (const auto& policy : g_server_instance->policies_) {
-    auto decision = hoot::core::Evaluator::isLocationAllowed(incoming_loc, policy);
-
-    if (!decision.allowed) {
-      globally_allowed = false;
-      rejection_reason = decision.rejection_reason;
-      break;
+        res.status = 400;
+        res.set_content(
+            "{\"status\":\"error\",\"reason\":\"invalid json or missing fields\"}",
+            "application/json"
+        );
+        return;
     }
-    matching_policy_id = policy.id;
-  }
 
+    if (!j["id"].is_string() ||
+    !j["content"].is_string() ||
+    !j["username"].is_string() ||
+    !j["location"].is_object() ||
+    !j["location"].contains("lat") ||
+    !j["location"].contains("lon") ||
+    !j["location"]["lat"].is_number() ||
+    !j["location"]["lon"].is_number()) {
 
-  if (globally_allowed) {
-     bool saved =  hoot::db::save_post(g_server_instance->db_,
-             post_id
-             , content
-             , matching_policy_id
-             , username);
+        res.status = 400;
+        res.set_content(
+                "{\"status\":\"error\",\"reason\":\"invalid field types\"}",
+                "application/json"
+                );
+        return;
+    }
 
-     if (!saved) {
-         std::cerr << "Failed to save post\n";
-         res.status = 500;
-         res.set_content("Database save failed", "text/plain");
-         return;
-     }
+    std::string post_id = j["id"].get<std::string>();
+    std::string content = j["content"].get<std::string>();
+    std::string username = j["username"].get<std::string>();
 
+    hoot::core::Location incoming_loc {
+        j["location"]["lat"].get<double>(),
+            j["location"]["lon"].get<double>()
+    };
+
+    if (post_id.empty() || username.empty() || content.empty()) {
+        res.status = 400;
+        res.set_content(
+                "{\"status\":\"error\",\"reason\":\"empty required field\"}",
+                "application/json"
+                );
+        return;
+    }
+
+    if (!g_server_instance || !g_server_instance->policy_) {
+        res.status = 403;
+        res.set_content(
+            "{\"status\":\"rejected\",\"reason\":\"No geographic policy configured\"}",
+            "application/json"
+        );
+        return;
+    }
+
+    hoot::core::PostService post_service(
+        g_server_instance->db_,
+        *g_server_instance->policy_
+    );
+
+    auto decision = post_service.submitPost(
+        post_id,
+        content,
+        username,
+        incoming_loc
+    );
+
+    if (decision.allowed) {
         res.status = 200;
-        res.set_content("{\"status\": \"Accepted\", \"message\": \"Location verified successfully.}\n", "application/json");
-        std::cout << "Post Accepted by Location Policy.\n";
+        res.set_content(
+            "{\"status\":\"Accepted\",\"message\":\"Location verified successfully.\"}",
+            "application/json"
+        );
+
+        std::cout << "Post accepted by location policy.\n";
     } else {
         res.status = 403;
-        res.set_content("{\"status\": \"Rejected\", \"reason\": \"" + rejection_reason + "\"}\n", "application/json");
-        std::cout << "Post Rejected: " << rejection_reason << "\n";
+        res.set_content(
+            "{\"status\":\"Rejected\",\"reason\":\"" +
+            decision.rejection_reason + "\"}",
+            "application/json"
+        );
+
+        std::cout << "Post rejected: "
+                  << decision.rejection_reason << "\n";
     }
 }
+
 
 
 //handles incoming requests to check a specific user's profile
@@ -296,10 +345,18 @@ void handle_home(const httplib::Request& req, httplib::Response& res){
 namespace hoot {
   namespace network {
 
-    //load policies over the network
+    //load policies over the network 
     server::server(int port, sqlite3* db) : port_(port), db_(db) {
-        policies_ = db::load_policies(db_);
-        std::cout << "Loaded " << policies_.size() << " geographic policy/policies from DB.\n";
+        auto policies = db::load_policies(db_);
+        if (!policies.empty()) {
+            policy_ = policies.front();
+            std::cout << "Loaded geographic policy: "
+                << policy_->id << "\n";
+        } else {
+            policy_ = std::nullopt;
+            std::cout << "WARNING: No geographic policy configured. "
+                << "All incoming posts will be rejected.\n";
+        }
         g_server_instance = this;
     }
 
