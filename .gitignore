@@ -12,3 +12,5 @@ tests/
 font/*
 ui/UIFONT/*
 *.db
+hoot
+build/

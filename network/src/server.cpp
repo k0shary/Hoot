@@ -9,7 +9,9 @@
 #include <sstream>
 #include <string>
 #include <vector>
-
+#include "../../core/include/Auth.hpp"
+#include <chrono>
+#include <cctype>
 
 using json = nlohmann::json;
 static hoot::network::server* g_server_instance = nullptr;
@@ -67,7 +69,7 @@ std::string create_profile_page(sqlite3* database, const std::string& username){
 
     hoot::db::ProfileData p;
     if (!hoot::db::load_profile(database, username, p)){
-        p = {username, "Anon", "", "smile.png", "#dda0dd", ""};
+        p = { username, username, "/media/avatar/smile.png", "", "#dda0dd", "" };
     }
 
     std::string posts_html;
@@ -81,8 +83,8 @@ std::string create_profile_page(sqlite3* database, const std::string& username){
             "</div>"
             "<div class=\"post-body\">"
             "<div class=\"post-header\">"
-            "<strong>" + p.display_name + "</strong>"
-            "<span>@" + p.username + "@hoot.sdu.dk</span>"
+            "<strong>" + escape_html(p.display_name) + "</strong>"
+            "<span>@" + escape_html(p.username) + "@hoot.sdu.dk</span>"
             "</div>"
             "<div class=\"hoot-text\">"
             "<p>" + escape_html(post.content) + "</p>"
@@ -118,7 +120,7 @@ std::string create_home(sqlite3* database, const std::string& username){
 
     hoot::db::ProfileData p;
     if (!hoot::db::load_profile(database, username, p)){
-        p = {username, "Anon", "", "smile.png", "#dda0dd", ""};
+        p = { username, username, "/media/avatar/smile.png", "", "#dda0dd", "" };
     }
 
     std::string posts_html;
@@ -132,8 +134,8 @@ std::string create_home(sqlite3* database, const std::string& username){
             "</div>"
             "<div class=\"post-body\">"
             "<div class=\"post-header\">"
-            "<strong>" + p.display_name + "</strong>"
-            "<span>@" + p.username + "@hoot.sdu.dk</span>"
+            "<strong>" + escape_html(p.display_name) + "</strong>"
+            "<span>@" + escape_html(p.username) + "@hoot.sdu.dk</span>"
             "</div>"
             "<div class=\"hoot-text\">"
             "<p>" + escape_html(post.content) + "</p>"
@@ -214,6 +216,261 @@ std::string create_home(sqlite3* database, const std::string& username){
 //
 
 
+
+static std::string get_session_cookie(const httplib::Request& req) {
+    if (!req.has_header("Cookie")) return "";
+
+    std::string cookies = req.get_header_value("Cookie");
+    const std::string key = "hoot_session=";
+
+    size_t pos = cookies.find(key);
+    if (pos == std::string::npos) return "";
+
+    pos += key.size();
+
+    size_t end = cookies.find(';', pos);
+
+    return cookies.substr(
+        pos,
+        end == std::string::npos ? std::string::npos : end - pos
+    );
+}
+
+static bool require_auth(
+    const httplib::Request& req,
+    std::string& username
+) {
+    if (!g_server_instance) return false;
+
+    std::string token = get_session_cookie(req);
+    if (token.empty()) return false;
+
+    std::string token_hash =
+        hoot::auth::hash_session_token(token);
+
+    if (token_hash.empty()) return false;
+
+    auto now = std::chrono::system_clock::to_time_t(
+        std::chrono::system_clock::now()
+    );
+
+    return hoot::db::load_session(
+        g_server_instance->db_,
+        token_hash,
+        username,
+        static_cast<long long>(now)
+    );
+}
+
+static void json_response(
+    httplib::Response& res,
+    int status,
+    const json& body
+) {
+    res.status = status;
+    res.set_content(body.dump(), "application/json");
+}
+
+void handle_register(
+    const httplib::Request& req,
+    httplib::Response& res
+) {
+    if (!g_server_instance) {
+        res.status = 500;
+        res.set_content("Server unavailable", "text/plain");
+        return;
+    }
+
+    if (!req.has_param("username") ||
+        !req.has_param("password")) {
+
+        res.status = 400;
+        res.set_content("Missing fields", "text/plain");
+        return;
+    }
+
+    std::string username = req.get_param_value("username");
+    std::string password = req.get_param_value("password");
+
+    if (username.size() < 3 || username.size() > 24 ||
+        password.size() < 8 || password.size() > 128) {
+        res.set_redirect("/Sign-in/index.html", 303);
+        return;
+    }
+
+    for (unsigned char c : username) {
+        if (!std::isalnum(c) && c != '_') {
+            res.set_redirect("/Sign-in/index.html", 303);
+            return;
+        }
+    }
+
+    std::string lower_username;
+    for (unsigned char c : username) {
+        lower_username += static_cast<char>(std::tolower(c));
+    }
+
+    if (lower_username == "feed" ||
+        lower_username == "login" ||
+        lower_username == "register" ||
+        lower_username == "logout" ||
+        lower_username == "inbox") {
+        res.set_redirect("/Sign-in/index.html", 303);
+        return;
+    }
+
+    std::string password_hash;
+
+    if (!hoot::auth::hash_password(password, password_hash)) {
+        res.status = 500;
+        res.set_content("Password hashing failed", "text/plain");
+        return;
+    }
+
+    if (!hoot::db::create_user(
+        g_server_instance->db_,
+        username,
+        password_hash
+    )) {
+        res.set_redirect("/Sign-in/index.html", 303);
+        return;
+    }
+
+    res.set_redirect("/Sign-in/index.html", 303);
+}
+
+void handle_login(
+    const httplib::Request& req,
+    httplib::Response& res
+) {
+    if (!g_server_instance) {
+        res.status = 500;
+        res.set_content("Server unavailable", "text/plain");
+        return;
+    }
+
+    if (!req.has_param("username") ||
+        !req.has_param("password")) {
+
+        res.status = 400;
+        res.set_content("Missing fields", "text/plain");
+        return;
+    }
+
+    std::string username = req.get_param_value("username");
+    std::string password = req.get_param_value("password");
+
+    if (username.empty() || password.empty()) {
+        res.status = 400;
+        res.set_content("Invalid request", "text/plain");
+        return;
+    }
+
+
+
+    std::string password_hash;
+
+    if (!hoot::db::load_password_hash(
+        g_server_instance->db_,
+        username,
+        password_hash
+    )) {
+        res.set_redirect("/Sign-in/index.html", 303);
+        return;
+    }
+
+    if (!hoot::auth::verify_password(password, password_hash)) {
+        res.set_redirect("/Sign-in/index.html", 303);
+        return;
+    }
+
+    std::string token = hoot::auth::generate_session_token();
+
+    if (token.empty()) {
+        res.status = 500;
+        res.set_content("Session generation failed", "text/plain");
+        return;
+    }
+
+    std::string token_hash = hoot::auth::hash_session_token(token);
+
+    if (token_hash.empty()) {
+        res.status = 500;
+        res.set_content("Session generation failed", "text/plain");
+        return;
+    }
+
+    auto now = std::chrono::system_clock::to_time_t(
+        std::chrono::system_clock::now()
+    );
+
+    long long expires_at = now + (60 * 60 * 24);
+
+    if (!hoot::db::create_session(
+        g_server_instance->db_,
+        token_hash,
+        username,
+        expires_at
+    )) {
+        res.status = 500;
+        res.set_content("Session creation failed", "text/plain");
+        return;
+    }
+
+    res.set_header(
+        "Set-Cookie",
+        "hoot_session=" + token +
+        "; HttpOnly; SameSite=Lax; Path=/; Max-Age=86400"
+    );
+
+    res.set_redirect("/feed", 303);
+}
+
+void handle_me(
+    const httplib::Request& req,
+    httplib::Response& res
+) {
+    std::string username;
+
+    if (!require_auth(req, username)) {
+        json_response(res, 401, {
+            {"authenticated", false}
+        });
+        return;
+    }
+
+    json_response(res, 200, {
+        {"authenticated", true},
+        {"username", username}
+    });
+}
+
+
+void handle_logout(
+    const httplib::Request& req,
+    httplib::Response& res
+) {
+    std::string token = get_session_cookie(req);
+
+    if (!token.empty() && g_server_instance) {
+        std::string token_hash =
+            hoot::auth::hash_session_token(token);
+
+        if (!token_hash.empty()) {
+            hoot::db::delete_session(
+                g_server_instance->db_,
+                token_hash
+            );
+        }
+    }
+
+    res.set_header(
+        "Set-Cookie",
+        "hoot_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"
+    );
+
+    res.set_redirect("/Sign-in/index.html", 303);
+}
 
 void handle_inbox(const httplib::Request& req, httplib::Response& res) {
     std::cout << "Received incoming activity from ActivityPub\n";
@@ -326,18 +583,96 @@ void handle_profile(const httplib::Request& req, httplib::Response& res){
     std::string html = create_profile_page(g_server_instance->db_, uname);
     res.set_content(html, "text/html");
 }
+void handle_post(
+    const httplib::Request& req,
+    httplib::Response& res
+) {
+    std::string username;
 
-void handle_home(const httplib::Request& req, httplib::Response& res){
-
-    if (!g_server_instance) {
-        res.status = 500;
-        res.set_content("server error", "text/plain");
+    if (!require_auth(req, username)) {
+        res.set_redirect("/Sign-in/index.html", 303);
         return;
     }
 
-    std::string uname = "koshary";
+    if (!g_server_instance || !g_server_instance->policy_) {
+        res.status = 403;
+        res.set_content("No geographic policy configured", "text/plain");
+        return;
+    }
 
-    std::string html = create_home(g_server_instance->db_, uname);
+    if (!req.has_param("content") ||
+        !req.has_param("lat") ||
+        !req.has_param("lon")) {
+        res.status = 400;
+        res.set_content("Missing fields", "text/plain");
+        return;
+    }
+
+    std::string content = req.get_param_value("content");
+
+    if (content.empty() || content.size() > 500) {
+        res.set_redirect("/feed", 303);
+        return;
+    }
+
+    double lat = 0;
+    double lon = 0;
+
+    try {
+        lat = std::stod(req.get_param_value("lat"));
+        lon = std::stod(req.get_param_value("lon"));
+    } catch (...) {
+        res.status = 400;
+        res.set_content("Invalid coordinates", "text/plain");
+        return;
+    }
+
+    std::string post_id = hoot::auth::generate_session_token();
+
+    hoot::core::Location loc{lat, lon};
+
+    hoot::core::PostService post_service(
+        g_server_instance->db_,
+        *g_server_instance->policy_
+    );
+
+    auto decision = post_service.submitPost(
+        post_id,
+        content,
+        username,
+        loc
+    );
+
+    if (!decision.allowed) {
+        res.status = 403;
+        res.set_content(decision.rejection_reason, "text/plain");
+        return;
+    }
+
+    res.set_redirect("/feed", 303);
+}
+
+void handle_home(
+    const httplib::Request& req,
+    httplib::Response& res
+) {
+    std::string username;
+
+    if (!require_auth(req, username)) {
+        res.set_redirect("/Sign-in/index.html");
+        return;
+    }
+
+    if (!g_server_instance) {
+        res.status = 500;
+        res.set_content("Server error", "text/plain");
+        return;
+    }
+
+    std::string html = create_home(
+        g_server_instance->db_,
+        username
+    );
 
     res.set_content(html, "text/html");
 }
@@ -381,6 +716,10 @@ void server::start() {
         // svr.Get("/profile/:username", handle_profile);
         svr.Get("/feed", handle_home);
         svr.Get("/:username", handle_profile);
+        svr.Post("/register", handle_register);
+        svr.Post("/login", handle_login);
+        svr.Post("/logout", handle_logout);
+        svr.Post("/post", handle_post);
 
         if (!svr.set_mount_point("/", "./ui")) {
             std::cerr << "Mount point failed: ./ui not found (wrong working directory?)\n";
@@ -393,4 +732,3 @@ void server::start() {
     }
 
 }
-

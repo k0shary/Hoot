@@ -1,10 +1,10 @@
 CXX = g++
 CXXFLAGS = -std=c++17 -Wall -I core/include -I database/include -I network/include
-LDFLAGS = -lsqlite3 -lcurl
+LDFLAGS = -lsqlite3 -lcurl -lsodium
 
-CORE_SRCS = core/src/Evaluator.cpp core/src/GeoEngine.cpp core/src/PlacesFetcher.cpp core/src/PostService.cpp
+CORE_SRCS = core/src/Evaluator.cpp core/src/GeoEngine.cpp core/src/PlacesFetcher.cpp core/src/PostService.cpp core/src/Auth.cpp
 DB_SRCS = database/src/db.cpp
-NETWORK_SRCS = network/src/server.cpp network/src/main.cpp
+NETWORK_SRCS =  network/src/server.cpp network/src/main.cpp
 
 OBJS = $(CORE_SRCS:.cpp=.o) $(DB_SRCS:.cpp=.o) $(NETWORK_SRCS:.cpp=.o)
 

@@ -31,7 +31,7 @@
                         <img src="_avatar_url_" alt="Profile picture">
                     </summary>
                     <div class="dropdown-menu">
-                        <a href="/koshary">Profile</a>
+                        <a href="/_username_">Profile</a>
                         <a href="#">Settings</a>
                         <a href="#">Log out</a>
                     </div>
@@ -41,11 +41,22 @@
                 <input type="text" placeholder="Search" id="upper-bar-search">
             </div>
         </section>
-        <div class="input-thoughts">
-            <label for="input-hoot"></label>
-            <input type="text" placeholder="What's on your mind?" id="input-hoot">
-        </div>
 
+<form action="/post" method="POST" class="input-thoughts">
+    <input
+        type="text"
+        name="content"
+        placeholder="What's on your mind?"
+        maxlength="250"
+        required
+        id="input-hoot"
+    >
+
+    <input type="hidden" name="lat" value="55.39594">
+    <input type="hidden" name="lon" value="10.38831">
+
+    <button type="submit">Hoot</button>
+</form>
         <section class="upper-left-card">
             <div class="left-card-avatar">
             <img src="_avatar_url_" alt="Profile picture">

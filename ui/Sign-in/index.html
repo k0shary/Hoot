@@ -1,72 +1,124 @@
 <!DOCTYPE html>
-<html lang= "en">
-  <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
     <title>Hoot</title>
+
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="../UIFONT/web/inter.css">
 </head>
-<link rel="stylesheet" href="../UIFONT/web/inter.css">
-  <body>
-    <main>
-      <section>
+
+<body>
+<main>
+    <section>
         <div class="main-form">
 
-
             <div class="input-group">
-            <h5 class="title"><b>Login</b></h5>
-            <form action="">
+                <h5 class="title"><b>Login</b></h5>
 
-              <label for="username"></label>
-              <input type="text" placeholder="Username" id="login-username">
-            
-              <label for="password"></label>
-              <input type="password" placeholder="Password" id="login-password">
-          </form>
+                <form action="/login" method="POST">
 
-            <button class="sign-in">Sign in</button>
+                    <label for="login-username"></label>
+                    <input
+                        type="text"
+                        name="username"
+                        placeholder="Username"
+                        id="login-username"
+                        required
+                    >
 
+                    <label for="login-password"></label>
+                    <input
+                        type="password"
+                        name="password"
+                        placeholder="Password"
+                        id="login-password"
+                        required
+                    >
 
-            <div class="login-options">
-              <label class="remember">
-                <input type="checkbox" name="remember_me" value="1">
-                <span>Remember me</span>
-              </label>
+                    <button type="submit" class="sign-in">
+                        Sign in
+                    </button>
 
-              <p class="Forget">
-                <a href="#">Forgot your password?</a>
-              </p>
+                    <div class="login-options">
+                        <label class="remember">
+                            <input
+                                type="checkbox"
+                                name="remember_me"
+                                value="1"
+                            >
+                            <span>Remember me</span>
+                        </label>
+
+                        <p class="Forget">
+                            <a href="#">Forgot your password?</a>
+                        </p>
+                    </div>
+                </form>
             </div>
-
-          </div>
 
             <div class="new-group">
-            <h5 class="title"><em><b>New to Hoot?</b></em> Sign up</h5>
-            <form action="">
+                <h5 class="title">
+                    <em><b>New to Hoot?</b></em> Sign up
+                </h5>
 
-              <label for="email"></label>
-              <input type="text" placeholder="Email" id="sign-up-email">
+                <form action="/register" method="POST">
 
-              <label for="username"></label>
-              <input type="text" placeholder="Username" id="sign-up-username">
-            
-              <label for="password"></label>
-              <input type="password" placeholder="Password" id="sign-up-password">
-          </form>
+                    <label for="sign-up-email"></label>
+                    <input
+                        type="email"
+                        name="email"
+                        placeholder="Email"
+                        id="sign-up-email"
+                        required
+                    >
 
-          <button class="sign-up">Sign up</button>          
-        </div>
+                    <label for="sign-up-username"></label>
+                    <input
+                        type="text"
+                        name="username"
+                        placeholder="Username"
+                        id="sign-up-username"
+                        minlength="3"
+                        maxlength="24"
+                        required
+                    >
+
+                    <label for="sign-up-password"></label>
+                    <input
+                        type="password"
+                        name="password"
+                        placeholder="Password"
+                        id="sign-up-password"
+                        minlength="8"
+                        maxlength="128"
+                        required
+                    >
+
+                    <button type="submit" class="sign-up">
+                        Sign up
+                    </button>
+                </form>
+            </div>
 
             <div class="front-text">
+                <div class="front-text-header">
+                    <h1>Welcome to Hoot!</h1>
 
-            <div class="front-text-header">
-            <h1>Welcome to Hoot!</h1>
-            <div class="front-text-text">
-                <p>Join in and become more involved with your local community</p>
-              </div>
+                    <div class="front-text-text">
+                        <p>
+                            Join in and become more involved
+                            with your local community
+                        </p>
+                    </div>
+                </div>
             </div>
-          </div>
-      </section>
-    </main>
-  </body>
-</html>
 
+        </div>
+    </section>
+</main>
+</body>
+</html>

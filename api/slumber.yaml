@@ -15,7 +15,7 @@ requests:
         content: Hello from downtown Odense!
         location:
           lat: 55.39590
-          lon: 10.38830
+          lon: 10.38831
   
   send-inbox-message-Tokyo:
     method: POST
